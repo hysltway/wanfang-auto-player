@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![Version](https://img.shields.io/badge/version-1.2.3-blue.svg)
+![Version](https://img.shields.io/badge/version-1.2.4-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 ![Chrome](https://img.shields.io/badge/Chrome-支持-brightgreen.svg)
 ![Edge](https://img.shields.io/badge/Edge-支持-brightgreen.svg)
@@ -36,7 +36,7 @@
 - ✅ **防页面切换检测** - 切换标签页、最小化窗口视频不会暂停
 - ✅ **后台挂机学习** - 可以将浏览器放在后台，视频继续播放
 - ✅ **可视化控制面板** - 提供友好的操作界面
-- ✅ **智能重试机制** - 播放失败自动重试
+- ✅ **智能重试机制** - 检测到播放器错误层（如错误码 4003）时自动点击“重试”，持续报错时至少间隔 5 秒；关闭“自动播放视频”后停止自动重试
 - ✅ **实时通知提示** - 关键操作都有通知反馈
 
 ---
@@ -463,7 +463,12 @@ const config = {
 
 ## 📝 更新日志
 
-### v1.2.3 (当前版本)
+### v1.2.4 (当前版本)
+- ✅ 自动识别播放器错误层并点击“重试”，无需等待视频元素加载成功
+- ✅ 重试至少间隔 5 秒，避免连续点击；跟随“自动播放视频”开关
+- ✅ 新增浏览器回归检查：打开 `tests/player-error-retry.html` 可验证自动重试、可见性判断与重试间隔
+
+### v1.2.3
 - ✅ 优化视频结束检测逻辑
 - ✅ 修复部分情况下的误触发问题
 - ✅ 改进播放按钮查找机制

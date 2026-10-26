@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         【荔枝糖】万方数据自动跳转下一个视频
 // @namespace    https://github.com/hysltway
-// @version      1.2.3
-// @description  自动播放视频、自动跳转下一个视频、防止页面切换检测，支持后台挂机学习
+// @version      1.2.4
+// @description  自动播放视频、播放错误自动重试、自动跳转下一个视频、防止页面切换检测，支持后台挂机学习
 // @author       hysltway (hysltway@gmail.com)
 // @homepage     https://github.com/hysltway
 // @match        https://cx.wanfangdata.com.cn/*
@@ -17,6 +17,7 @@
  * 
  * 功能特性：
  * - 自动检测并点击播放按钮
+ * - 播放器报错时自动点击重试
  * - 视频结束后自动跳转到下一个
  * - 防止页面切换/失焦检测（可后台运行）
  * - 可视化控制面板
@@ -46,6 +47,7 @@
     let antiDetectionInitialized = false;
     let lastVideoTime = 0;
     let videoEndCheckTimer = null;
+    let lastErrorRetryTime = -Infinity;
     
     function preventVisibilityDetection() {
         if (!config.antiDetection || antiDetectionInitialized) return;
@@ -185,6 +187,20 @@
 
     function findVideoElement() {
         return document.querySelector('video');
+    }
+
+    function retryVideoOnError() {
+        // 给播放器留出重新请求视频地址的时间，避免连续点击重试。
+        if (!config.autoPlay || Date.now() - lastErrorRetryTime < 5000) return;
+
+        const retryButton = Array.from(document.querySelectorAll('.prism-ErrorMessage .prism-button-retry'))
+            .find(button => button.getClientRects().length > 0 && window.getComputedStyle(button).visibility === 'visible');
+        if (!retryButton) return;
+
+        lastErrorRetryTime = Date.now();
+        retryButton.click();
+        console.log('[荔枝糖自动跳转] 检测到播放器错误，已点击重试');
+        showNotification('播放器出错，已自动点击重试');
     }
 
     function findPlayButton() {
@@ -515,6 +531,7 @@
         }
 
         setInterval(() => {
+            retryVideoOnError();
             const video = findVideoElement();
             if (video && !video.dataset.autoNextAttached) {
                 console.log('[荔枝糖自动跳转] 找到视频元素');

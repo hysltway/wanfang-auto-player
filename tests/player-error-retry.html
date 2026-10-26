@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>播放器错误自动重试检查</title>
+<script>
+    const intervals = [];
+    let now = 0;
+    window.setInterval = (callback, delay) => intervals.push({ callback, delay });
+    window.setTimeout = () => 0;
+    Date.now = () => now;
+</script>
+<script src="../wanfang_auto_next.js"></script>
+<div id="player">
+    <div class="prism-ErrorMessage" style="display: block">
+        <div class="prism-error-content"><p>vid对应的视频地址还未获取到</p></div>
+        <div class="prism-error-operation">
+            <a class="prism-button prism-button-refresh">刷新</a>
+            <a class="prism-button prism-button-retry" target="_blank">重试</a>
+            <a class="prism-button prism-button-orange" style="display: none">诊断</a>
+        </div>
+        <div class="prism-detect-info"><p class="errorCode"><span class="info-content">4003</span></p></div>
+    </div>
+</div>
+<pre id="result" data-status="pending">检查中</pre>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const result = document.getElementById('result');
+        const assert = (condition, message) => { if (!condition) throw new Error(message); };
+        const tick = () => intervals.filter(timer => timer.delay === 1000).forEach(timer => timer.callback());
+        const player = document.getElementById('player');
+        const error = player.querySelector('.prism-ErrorMessage');
+        const retry = error.querySelector('.prism-button-retry');
+        const autoPlay = document.getElementById('autoPlay');
+        let clicks = 0;
+        let otherClicks = 0;
+        retry.addEventListener('click', () => clicks++);
+        error.querySelector('.prism-button-refresh').addEventListener('click', () => otherClicks++);
+        error.querySelector('.prism-button-orange').addEventListener('click', () => otherClicks++);
+        try {
+            assert(intervals.filter(timer => timer.delay === 1000).length === 2, '应复用现有检测定时器');
+            error.style.display = 'none';
+            tick();
+            error.style.display = 'block';
+            retry.style.display = 'none';
+            tick();
+            retry.style.display = '';
+            player.style.display = 'none';
+            tick();
+            player.style.display = '';
+            error.style.visibility = 'hidden';
+            tick();
+            error.style.visibility = '';
+            assert(clicks === 0, '不应点击隐藏的错误层、按钮或祖先元素');
+
+            autoPlay.checked = false;
+            autoPlay.dispatchEvent(new Event('change'));
+            tick();
+            assert(clicks === 0, '关闭自动播放后不应重试');
+            autoPlay.checked = true;
+            autoPlay.dispatchEvent(new Event('change'));
+            tick();
+            assert(clicks === 1, '即使没有 video 元素也应点击可见的重试按钮');
+            tick();
+            now = 4999;
+            tick();
+            assert(clicks === 1, '五秒内不应重复点击');
+            now = 5000;
+            tick();
+            assert(clicks === 2, '持续报错时五秒后应再次重试');
+
+            retry.addEventListener('click', () => { error.style.display = 'none'; });
+            now = 10000;
+            tick();
+            now = 15000;
+            tick();
+            assert(clicks === 3, '重试后错误消失应停止点击');
+            const replacement = error.cloneNode(true);
+            replacement.style.display = 'block';
+            replacement.querySelector('.prism-button-retry').addEventListener('click', () => clicks++);
+            error.replaceWith(replacement);
+            tick();
+            assert(clicks === 4, '应检测动态替换的播放器错误层');
+            assert(otherClicks === 0, '不应点击刷新或诊断按钮');
+            result.dataset.status = 'pass';
+            result.textContent = 'PASS：自动重试、可见性、五秒间隔、开关和动态替换均通过';
+        } catch (error) {
+            result.dataset.status = 'fail';
+            result.textContent = 'FAIL：' + error.message;
+        }
+    });
+</script>
